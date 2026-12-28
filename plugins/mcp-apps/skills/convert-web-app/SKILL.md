@@ -475,6 +475,8 @@ app.ontoolinput = (params) => {
 
 ### Fullscreen Mode
 
+Declare the modes on the UI resource (`_meta.ui.availableDisplayModes`, and optionally `preferredDisplayMode`). `appCapabilities.availableDisplayModes` is deprecated; keep sending the same list for hosts that still read it. `ctx.availableDisplayModes` is the host's list from host context.
+
 ```typescript
 app.onhostcontextchanged = (ctx) => {
   if (ctx.availableDisplayModes?.includes("fullscreen")) {

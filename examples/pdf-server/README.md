@@ -100,10 +100,10 @@ This enables the model to answer questions about the current page or selected te
 // Request fullscreen
 app.requestDisplayMode({ mode: "fullscreen" });
 
-// Listen for mode changes
-app.ondisplaymodechange = (mode) => {
-  if (mode === "fullscreen") enableScrolling();
-  else disableScrolling();
+// Listen for mode changes. The host reports the mode it applied.
+app.onhostcontextchanged = (ctx) => {
+  if (ctx.displayMode === "fullscreen") enableScrolling();
+  else if (ctx.displayMode) disableScrolling();
 };
 ```
 

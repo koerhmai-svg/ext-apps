@@ -13,6 +13,7 @@ const config = {
   projectDocuments: [
     "docs/overview.md",
     "docs/quickstart.md",
+    "docs/building-a-host.md",
     "docs/agent-skills.md",
     "docs/testing-mcp-apps.md",
     "docs/patterns.md",

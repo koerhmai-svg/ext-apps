@@ -240,6 +240,19 @@ For example, to add the map server: `@modelcontextprotocol/server-map`. The
 Python examples (`qr-server`, `say-server`) use `uv run` instead — see their
 READMEs for details.
 
+#### Hosted
+
+Most Node.js examples are already running at
+`https://example-server.modelcontextprotocol.io/<name>/mcp` (for example
+`/map/mcp` or `/debug/mcp`). `initialize` succeeds without credentials. The
+[landing page](https://example-server.modelcontextprotocol.io) lists every
+hosted server.
+
+Not hosted there: the starter templates (`basic-server-*`), `basic-host`,
+`quickstart`, `integration-server`, and the Python examples. The hosted PDF
+server is stateless, so its `interact` command queue does not work; see the
+[PDF server README](examples/pdf-server/README.md#deployment).
+
 #### Local Development
 
 To test local modifications with an MCP client, clone the repo, install, then

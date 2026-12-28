@@ -2,7 +2,7 @@
  * Video Resource Player
  *
  * Demonstrates fetching binary content (video) via MCP resources.
- * The video is served as a base64 blob and converted to a data URI for playback.
+ * The video is served as a base64 blob and played from a blob: object URL.
  */
 import { App, type McpUiHostContext } from "@modelcontextprotocol/ext-apps";
 import type { CallToolResult } from "@modelcontextprotocol/client";

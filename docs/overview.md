@@ -100,7 +100,7 @@ sequenceDiagram
 2. **Initialization** — When a UI tool is called, the Host renders the iframe. The View sends `ui/initialize` (the only handshake on the iframe channel) and receives host context (theme, capabilities, container dimensions). `ui/initialize` is authoritative for Apps capabilities and identity, and `ui/notifications/initialized` is the public View-ready signal.
 3. **Data delivery** — The Host sends tool arguments and, once available, tool results to the View. Results include both `content` (text for the model's context) and optionally `structuredContent` (data optimized for UI rendering). This separation lets servers provide rich data to the UI without bloating the model's context.
 4. **Interactive phase** — The user interacts with the View. The View can call tools, send messages, or update context.
-5. **Teardown** — Before unmounting, the Host notifies the View so it can save state or release resources.
+5. **Teardown** — Before unmounting, the Host notifies the View so it can flush a last save or release resources. Recoverable UI state is saved earlier, as the user changes it, with `ui/set-view-state` (see [View state](#view-state)).
 
 See the [Lifecycle](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#lifecycle) section of the specification for the complete sequence diagrams.
 
@@ -134,6 +134,17 @@ When this tool is called, the Host:
 
 See the [Resource Discovery](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#resource-discovery) section of the specification for details.
 
+## Opening a View without the agent
+
+By default a View appears only after the agent calls its tool. A tool can also declare {@link types!McpUiToolMeta.entrypoints `_meta.ui.entrypoints`} so the user can open it from the host's own UI. This field is part of the [draft specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx). Hosts that do not understand it ignore it, and the tool keeps working as an ordinary tool.
+
+| Entry                | The user opens the View...                  | The host calls the tool with |
+| -------------------- | ------------------------------------------- | ---------------------------- |
+| `{ type: "global" }` | as a starting point, such as a list of apps | `{}`                         |
+| `{ type: "thread" }` | inside a conversation it belongs to         | `{}`                         |
+
+The tool must accept empty arguments, return something the View can render, and should not change anything when opened this way. See [Letting users open an App directly](./patterns.md#letting-users-open-an-app-directly).
+
 ## Bidirectional Communication
 
 Views communicate with Hosts using JSON-RPC over [`postMessage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage). From a View, you can:
@@ -151,6 +162,10 @@ Views communicate with Hosts using JSON-RPC over [`postMessage`](https://develop
 **Request host actions:**
 
 - Open external links (`ui/open-link`)
+- Ask the host to keep recoverable UI state (`ui/set-view-state`)
+- Request a display mode (`ui/request-display-mode`)
+
+A View can also register its own tools with {@link app!App.registerTool `App.registerTool`}. The host calls them over `tools/list` / `tools/call`. When the page provides [WebMCP](https://webmachinelearning.github.io/webmcp/) (`document.modelContext`), those tools are mirrored there, and tools the page registered on WebMCP are served back over the Apps channel. Pass `{ webMcpBridge: false }` to `new App` to turn the bridge off.
 
 See the {@link app!App} class for the View-side API and the [Communication Protocol](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#communication-protocol) section of the specification.
 
@@ -199,9 +214,21 @@ Views can be displayed in different modes:
 - **fullscreen** — Takes over the window. Use for immersive experiences like editors, games, or complex dashboards.
 - **pip** — Picture-in-picture overlay. Useful for persistent widgets (music player, timer) that should remain visible while the user continues chatting.
 
-Views declare which modes they support; Hosts declare which they can provide. Views can request mode changes, but the Host decides whether to honor them — the Host always has final say over its own UI.
+Declare the modes a View supports on its UI resource, in `_meta.ui.availableDisplayModes`, so the host knows them before it renders the iframe. `preferredDisplayMode` is a hint for the first showing; the host may ignore it. After connect, read the mode the host actually applied from `app.getHostContext()?.displayMode`.
 
-See the [Display Modes](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#display-modes) section of the specification.
+The `availableDisplayModes` field on `appCapabilities` (the `ui/initialize` request) is deprecated. Keep sending the same list there for hosts that still read it. Hosts that understand the resource field use that list instead.
+
+Views can request a mode change with `requestDisplayMode`. The host decides whether to honor it.
+
+See [Entering / exiting fullscreen](./patterns.md#entering--exiting-fullscreen) and the [Display Modes](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#display-modes) section of the stable specification. The resource fields are specified in the [draft](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx).
+
+## View state
+
+A View loses in-memory state when its iframe is destroyed. The host re-sends the tool input and result, not what the user did afterwards.
+
+`app.setViewState(state)` asks the host to keep a JSON object for this View instance (one tool call). The next time that View is rendered, the host returns it as `hostContext.viewState`. Check `app.getHostCapabilities()?.viewState` first: hosts that do not advertise it cannot save, and a shared conversation may hand the state back as `readOnly`. The host does not show the state to the model or the server.
+
+In React, {@link @modelcontextprotocol/ext-apps/react!useViewState `useViewState`} restores that object and saves changes for you. See [Persisting view state](./patterns.md#persisting-view-state).
 
 ## Security
 
@@ -213,5 +240,8 @@ See the [Security Implications](https://github.com/modelcontextprotocol/ext-apps
 
 ## Learn More
 
-- [Specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) — Full protocol specification
+- [Specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) — Stable protocol specification ([draft](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx))
 - [Quickstart](./quickstart.md) — Build your first MCP App
+- [Patterns](./patterns.md) — Recipes for entrypoints, display modes, view state, binary data, and more
+- [Building a host](./building-a-host.md) — Embed Views with `AppBridge`
+- [Testing](./testing-mcp-apps.md) — Run an App in `basic-host` or a production host

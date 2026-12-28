@@ -255,8 +255,13 @@ async function binaryBlobResourceClient(app: App, videoId: string) {
     throw new Error("Resource did not contain blob data");
   }
 
+  const mimeType = content.mimeType ?? "video/mp4";
+  const binary = Uint8Array.from(atob(content.blob), (c) => c.charCodeAt(0));
+  const objectUrl = URL.createObjectURL(new Blob([binary], { type: mimeType }));
+
   const videoEl = document.querySelector("video")!;
-  videoEl.src = `data:${content.mimeType!};base64,${content.blob}`;
+  videoEl.src = objectUrl;
+  // Revoke objectUrl when the element is replaced or the view tears down.
   //#endregion binaryBlobResourceClient
 }
 

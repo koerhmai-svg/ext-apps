@@ -324,7 +324,7 @@ server.registerResource(
 );
 ```
 
-**Client-side**: Fetch the resource and convert the base64 blob to a data URI:
+**Client-side**: Fetch the resource, decode the base64 blob, and play it from an object URL:
 
 <!-- prettier-ignore -->
 ```ts source="./patterns.tsx#binaryBlobResourceClient"
@@ -335,9 +335,28 @@ if (!content || !("blob" in content)) {
   throw new Error("Resource did not contain blob data");
 }
 
+const mimeType = content.mimeType ?? "video/mp4";
+const binary = Uint8Array.from(atob(content.blob), (c) => c.charCodeAt(0));
+const objectUrl = URL.createObjectURL(new Blob([binary], { type: mimeType }));
+
 const videoEl = document.querySelector("video")!;
-videoEl.src = `data:${content.mimeType!};base64,${content.blob}`;
+videoEl.src = objectUrl;
+// Revoke objectUrl when the element is replaced or the view tears down.
 ```
+
+`URL.createObjectURL` produces a `blob:` URL. The stable specification's default `media-src` is `'self' data:`, which allows a `data:` URI and blocks `blob:`. Declare the scheme on the UI resource so a host that follows that default can allow playback:
+
+```ts
+_meta: {
+  ui: {
+    csp: {
+      resourceDomains: ["blob:"];
+    }
+  }
+}
+```
+
+`resourceDomains` is also applied to `script-src` and `style-src`, not only `media-src`. A `data:` URI avoids the extra declaration, at the cost of keeping the base64 string in the document. [`examples/basic-host`](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host) already allows `blob:` for media, so a missing declaration shows up in a stricter host and not in local `basic-host`.
 
 > [!NOTE]
 > For a full example that implements this pattern, see: [`examples/video-resource-server/`](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/video-resource-server).
