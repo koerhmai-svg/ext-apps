@@ -27,3 +27,13 @@ Invoke skills by asking Claude Code to:
 - "Migrate from OpenAI Apps SDK"
 - "Convert OpenAI App to MCP"
 - "Port from window.openai"
+
+### Add UI to an existing server
+
+- "Add UI to my MCP server"
+- "Add an app to my MCP server"
+
+### Convert a web app
+
+- "Convert my web app to an MCP App"
+- "Add MCP App support to my web app"

@@ -375,7 +375,7 @@ server.server.oninitialized = () => {
 
 ### Fullscreen Mode
 
-Allow the UI to expand to fullscreen:
+Declare the modes on the UI resource (`_meta.ui.availableDisplayModes`, and optionally `preferredDisplayMode`). `appCapabilities.availableDisplayModes` is deprecated; keep sending the same list for hosts that still read it. `ctx.availableDisplayModes` below is the host's list, from host context, not the View's declaration.
 
 ```typescript
 app.onhostcontextchanged = (ctx) => {

@@ -60,4 +60,6 @@ npm run dev
 1. The `play_video` tool returns a `videoUri` pointing to an MCP resource
 2. The view fetches the resource via `resources/read`
 3. The server fetches the video from CDN and returns it as a base64 blob
-4. The view decodes the blob and plays it in a `<video>` element
+4. The view decodes the blob, creates a `blob:` object URL with `URL.createObjectURL`, and plays that URL in a `<video>` element
+
+The UI resource declares `_meta.ui.csp.resourceDomains: ["blob:"]`. The stable specification's default `media-src` allows `data:` and not `blob:`, so a host that follows that default blocks the object URL unless the server asks for it. `basic-host` already allows `blob:` for media, which is why a missing declaration does not show up there. See [CSP & CORS](../../docs/csp-cors.md).

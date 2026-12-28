@@ -90,10 +90,11 @@ See `/tmp/mcp-ext-apps/docs/patterns.md` for detailed recipes:
 - **Polling** — real-time dashboards, interval management
 - **Chunked responses** — large files, pagination, base64 encoding
 - **Error handling** — `isError`, informing model of failures
-- **Binary resources** — audio/video/etc via `resources/read`, blob field
+- **Binary resources** — audio/video/etc via `resources/read`, blob field; play `blob:` object URLs only after declaring `resourceDomains: ["blob:"]`
 - **Network requests** — assets, fetch, CSP, `_meta.ui.csp`, CORS, `_meta.ui.domain`
 - **Host context** — theme, styling, fonts, safe area insets
-- **Fullscreen mode** — `requestDisplayMode`, display mode changes
+- **Fullscreen mode** — declare `availableDisplayModes` / `preferredDisplayMode` on the UI resource, then `requestDisplayMode`
+- **Entrypoints** — `_meta.ui.entrypoints` (`"global"`, `"thread"`) so the user can open the View with `{}`
 - **Model context** — `updateModelContext`, `sendMessage`, keeping model informed
 - **View state** — `setViewState`, `useViewState`, state recovery, `viewUUID` + localStorage fallback
 - **Visibility-based pause** — IntersectionObserver, pausing animations/WebGL
@@ -157,6 +158,8 @@ await app.connect();
 3. **CSP or CORS config in wrong _meta object** - `_meta.ui.csp` and `_meta.ui.domain` go in the `contents[]` objects returned by `registerAppResource()`'s read callback, not in `registerAppResource()`'s config object
 4. **Handlers after app.connect()** - Register ALL handlers BEFORE calling `app.connect()`
 5. **No streaming for large inputs** - Use `ontoolinputpartial` to show progress during input generation
+6. **`blob:` media without CSP** - `URL.createObjectURL()` is blocked by the specification default `media-src` unless the UI resource lists `"blob:"` in `resourceDomains`. `basic-host` allows `blob:` anyway, so test this on a stricter host
+7. **Display modes only on `appCapabilities`** - Declare `availableDisplayModes` on the UI resource. The capability field is deprecated; keep sending the same list for hosts that have not switched
 
 ## Testing
 
